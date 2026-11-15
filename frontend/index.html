@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GutenSearch - Bibliothèque DAAR</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .highlight {
+            background-color: #fef08a;
+            font-weight: 600;
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col font-sans text-slate-800 antialiased">
+
+    <!-- Header / Navbar -->
+    <header class="bg-indigo-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-book-bookmark text-2xl text-amber-400"></i>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">GutenSearch</h1>
+                    <p class="text-xs text-indigo-200">Moteur DAAR • Sekou Cissé & Marius Filaudeau</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span id="corpusBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-800 text-indigo-100 border border-indigo-700">
+                    <i class="fa-solid fa-database mr-1.5 text-emerald-400"></i> 1 664 Livres
+                </span>
+                <button onclick="openStatsModal()" class="text-indigo-200 hover:text-white text-sm flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-indigo-800 transition">
+                    <i class="fa-solid fa-chart-pie"></i> <span class="hidden sm:inline">Stats</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Search Controls Hero -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-6">
+            <!-- Mode Switcher -->
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-100">
+                <div class="inline-flex rounded-xl bg-slate-100 p-1" role="group">
+                    <button id="btnKeyword" onclick="setMode('keyword')" class="px-4 py-2 rounded-lg text-sm font-semibold transition bg-white text-indigo-900 shadow-sm">
+                        <i class="fa-solid fa-magnifying-glass mr-1.5"></i> Mot-clé (KMP)
+                    </button>
+                    <button id="btnRegex" onclick="setMode('regex')" class="px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-code mr-1.5"></i> RegEx (Aho-Ullman)
+                    </button>
+                </div>
+
+                <!-- PageRank Alpha Slider -->
+                <div class="flex items-center gap-3 text-xs sm:text-sm text-slate-600">
+                    <span class="font-medium text-slate-700 flex items-center gap-1">
+                        <i class="fa-solid fa-sliders text-indigo-600"></i> Équilibre Ranking :
+                    </span>
+                    <span class="text-xs text-slate-500">PageRank</span>
+                    <input type="range" id="alphaSlider" min="0.0" max="1.0" step="0.1" value="0.7" onchange="updateAlphaLabel()" class="w-24 sm:w-32 accent-indigo-600 cursor-pointer">
+                    <span class="text-xs text-slate-500">TF-IDF</span>
+                    <span id="alphaVal" class="font-semibold text-indigo-900 bg-indigo-50 px-2 py-0.5 rounded text-xs">70% TF-IDF</span>
+                </div>
+            </div>
+
+            <!-- Search Bar Input Form -->
+            <form onsubmit="handleSearch(event)" class="relative flex items-center gap-2">
+                <div class="relative flex-1">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                        <i id="searchIcon" class="fa-solid fa-search"></i>
+                    </div>
+                    <input type="text" id="searchInput" placeholder="Rechercher dans la bibliothèque (ex: adventure, algorithm, castle)..." class="w-full pl-11 pr-4 py-3.5 bg-slate-50 hover:bg-slate-100/80 focus:bg-white text-slate-900 placeholder-slate-400 text-base rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
+                </div>
+                <button type="submit" class="px-6 py-3.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-medium rounded-xl shadow-sm hover:shadow transition flex items-center gap-2">
+                    <span>Chercher</span>
+                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                </button>
+            </form>
+
+            <!-- Regex Options info (conditional) -->
+            <div id="regexHelp" class="hidden mt-3 text-xs text-slate-500 flex flex-wrap items-center gap-3">
+                <span class="bg-amber-50 text-amber-800 px-2 py-1 rounded border border-amber-200 font-mono">Syntaxe : (mot|autre)*</span>
+                <span>Automate de Thompson généré à la volée.</span>
+                <label class="inline-flex items-center cursor-pointer ml-auto text-slate-600">
+                    <input type="checkbox" id="scanFulltextCheckbox" class="rounded text-indigo-600 focus:ring-indigo-500 mr-1.5">
+                    Mode Scan Texte Intégral (plus lent, pour benchmark)
+                </label>
+            </div>
+        </div>
+
+        <!-- Search Metadata & Status -->
+        <div id="resultsHeader" class="hidden flex items-center justify-between mb-4 px-1">
+            <p id="resultsStats" class="text-sm text-slate-600"></p>
+            <div class="text-xs text-slate-400" id="timingBadge"></div>
+        </div>
+
+        <!-- Results Grid & Suggestions Sidebar Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left / Main: Book Results (2 cols on large) -->
+            <div class="lg:col-span-2 space-y-4" id="resultsContainer">
+                <!-- Placeholder / Initial message -->
+                <div id="emptyState" class="text-center py-16 bg-white rounded-2xl border border-dashed border-slate-200">
+                    <i class="fa-solid fa-book-open text-4xl text-slate-300 mb-3"></i>
+                    <h3 class="text-base font-semibold text-slate-700">Moteur de recherche prêt</h3>
+                    <p class="text-sm text-slate-500 max-w-sm mx-auto mt-1">Tapez un mot-clé ou une expression régulière pour explorer les 1 664 livres Gutenberg indexés.</p>
+                </div>
+            </div>
+
+            <!-- Right: Dynamic Suggestions Panel (1 col) -->
+            <div class="space-y-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2 mb-3">
+                        <i class="fa-solid fa-diagram-project text-indigo-600"></i> Suggestions Similaires
+                    </h3>
+                    <p class="text-xs text-slate-500 mb-4">Livres les plus proches calculés via le coefficient de Jaccard sur le graphe littéraire.</p>
+                    <div id="suggestionsList" class="space-y-2.5">
+                        <p class="text-xs text-slate-400 italic text-center py-6">Effectuez une recherche pour afficher des suggestions connectées.</p>
+                    </div>
+                </div>
+
+                <!-- DAAR Algorithm Info Card -->
+                <div class="bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-2xl p-5 shadow-sm text-xs space-y-2">
+                    <div class="font-bold text-sm text-amber-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-graduation-cap"></i> Algorithmes DAAR
+                    </div>
+                    <p class="text-slate-300">Ce moteur combine les algorithmes fondamentaux du cours :</p>
+                    <ul class="list-disc list-inside text-slate-300 space-y-1">
+                        <li><strong>KMP</strong> : recherche de motif en $O(n+m)$ pour extraire les extraits textuels.</li>
+                        <li><strong>Aho-Ullman</strong> : NFA de Thompson et évaluation pas-à-pas pour les RegEx.</li>
+                        <li><strong>Graphe de Jaccard</strong> : similarité sémantique entre les livres.</li>
+                        <li><strong>PageRank</strong> : centralité calculée par méthode de la puissance itérée.</li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modal Book Preview -->
+    <div id="bookModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 id="modalTitle" class="font-bold text-base text-slate-900"></h3>
+                    <p id="modalAuthor" class="text-xs text-slate-500"></p>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-2 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1 font-serif text-sm leading-relaxed text-slate-700 whitespace-pre-wrap" id="modalContent"></div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button onclick="closeModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium text-xs rounded-lg transition">Fermer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Frontend Logic -->
+    <script>
+        let currentMode = 'keyword';
+
+        function setMode(mode) {
+            currentMode = mode;
+            const btnKey = document.getElementById('btnKeyword');
+            const btnReg = document.getElementById('btnRegex');
+            const regexHelp = document.getElementById('regexHelp');
+            const searchInput = document.getElementById('searchInput');
+
+            if (mode === 'keyword') {
+                btnKey.className = "px-4 py-2 rounded-lg text-sm font-semibold transition bg-white text-indigo-900 shadow-sm";
+                btnReg.className = "px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900";
+                regexHelp.classList.add('hidden');
+                searchInput.placeholder = "Rechercher par mot-clé (ex: adventure, algorithm, castle)...";
+            } else {
+                btnReg.className = "px-4 py-2 rounded-lg text-sm font-semibold transition bg-white text-indigo-900 shadow-sm";
+                btnKey.className = "px-4 py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900";
+                regexHelp.classList.remove('hidden');
+                searchInput.placeholder = "Expression régulière (ex: (king|queen).*, book+, colou?r)...";
+            }
+        }
+
+        function updateAlphaLabel() {
+            const val = parseFloat(document.getElementById('alphaSlider').value);
+            const tfidfPct = Math.round(val * 100);
+            document.getElementById('alphaVal').textContent = `${tfidfPct}% TF-IDF / ${100 - tfidfPct}% PageRank`;
+        }
+
+        async function handleSearch(e) {
+            if (e) e.preventDefault();
+            const q = document.getElementById('searchInput').value.trim();
+            if (!q) return;
+
+            const alpha = document.getElementById('alphaSlider').value;
+            const scanFulltext = document.getElementById('scanFulltextCheckbox').checked;
+
+            const container = document.getElementById('resultsContainer');
+            container.innerHTML = `
+                <div class="text-center py-12">
+                    <i class="fa-solid fa-spinner fa-spin text-3xl text-indigo-600 mb-2"></i>
+                    <p class="text-sm text-slate-500 font-medium">Recherche algorithmique en cours...</p>
+                </div>
+            `;
+
+            try {
+                const params = new URLSearchParams({
+                    q: q,
+                    mode: currentMode,
+                    alpha: alpha,
+                    scan_fulltext: scanFulltext,
+                    limit: 20
+                });
+
+                const res = await fetch(`/api/search?${params}`);
+                const data = await res.parseJson ? await res.parseJson() : await res.json();
+
+                renderResults(data);
+                if (data.results && data.results.length > 0) {
+                    loadSuggestions(data.results[0].doc_id);
+                }
+            } catch (err) {
+                container.innerHTML = `
+                    <div class="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm">
+                        <i class="fa-solid fa-triangle-exclamation mr-2"></i> Erreur lors de la recherche: ${err.message}
+                    </div>
+                `;
+            }
+        }
+
+        function renderResults(data) {
+            const container = document.getElementById('resultsContainer');
+            const header = document.getElementById('resultsHeader');
+            const stats = document.getElementById('resultsStats');
+            const timing = document.getElementById('timingBadge');
+
+            header.classList.remove('hidden');
+            stats.innerHTML = `<strong>${data.total_results}</strong> livres trouvés pour "<em>${data.query}</em>"`;
+            timing.innerHTML = `<i class="fa-solid fa-bolt text-amber-500 mr-1"></i> ${data.execution_time_ms} ms`;
+
+            if (!data.results || data.results.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 bg-white rounded-2xl border border-slate-200">
+                        <p class="text-slate-500 text-sm">Aucun résultat trouvé pour cette requête.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = data.results.map((book, idx) => `
+                <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-start justify-between gap-4">
+                        <div class="flex-1">
+                            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 mr-2">#${idx + 1}</span>
+                            <h4 class="text-base font-bold text-indigo-950 hover:text-indigo-600 cursor-pointer inline transition" onclick="viewBook('${book.doc_id}')">
+                                ${book.title}
+                            </h4>
+                            <p class="text-xs text-slate-500 mt-1">
+                                <i class="fa-solid fa-pen-nib mr-1"></i> ${book.author} • ${book.word_count.toLocaleString()} mots
+                            </p>
+                        </div>
+                        <div class="flex flex-col items-end gap-1 text-right">
+                            <span class="inline-flex items-center px-2 py-1 rounded text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100" title="Score combiné TF-IDF + PageRank">
+                                Score: ${book.score}
+                            </span>
+                            <span class="text-[11px] text-slate-400" title="Score PageRank dans le graphe de Jaccard">
+                                <i class="fa-solid fa-network-wired text-emerald-500"></i> PR: ${book.pagerank}
+                            </span>
+                        </div>
+                    </div>
+
+                    ${book.snippets && book.snippets.length > 0 ? `
+                        <div class="mt-3 p-3 bg-slate-50 rounded-lg text-xs text-slate-600 font-serif border border-slate-100 italic">
+                            "${book.snippets[0]}"
+                        </div>
+                    ` : ''}
+
+                    <div class="mt-4 flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                        <span class="text-slate-400">ID: ${book.doc_id}</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="loadSuggestions('${book.doc_id}')" class="text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-1">
+                                <i class="fa-solid fa-share-nodes"></i> Voir voisins Jaccard
+                            </button>
+                            <button onclick="viewBook('${book.doc_id}')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-medium transition">
+                                Lire aperçu
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadSuggestions(docId) {
+            const list = document.getElementById('suggestionsList');
+            try {
+                const res = await fetch(`/api/suggestions/${docId}`);
+                const data = await res.json();
+                
+                if (!data.suggestions || data.suggestions.length === 0) {
+                    list.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Aucun voisin direct au-dessus du seuil de similarité.</p>`;
+                    return;
+                }
+
+                list.innerHTML = `
+                    <div class="text-[11px] font-medium text-slate-400 mb-2 truncate">
+                        Connectés à : <strong class="text-slate-700">${data.source_doc.title}</strong>
+                    </div>
+                    ${data.suggestions.map(s => `
+                        <div class="p-3 bg-slate-50 hover:bg-indigo-50/50 rounded-xl border border-slate-100 transition cursor-pointer" onclick="viewBook('${s.doc_id}')">
+                            <div class="font-semibold text-xs text-slate-900 truncate">${s.title}</div>
+                            <div class="text-[11px] text-slate-500 truncate">${s.author}</div>
+                            <div class="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                                <span class="text-indigo-600 font-medium">Jaccard: ${(s.jaccard_similarity * 100).toFixed(1)}%</span>
+                                <span>PR: ${s.pagerank}</span>
+                            </div>
+                        </div>
+                    `).join('')}
+                `;
+            } catch (err) {
+                list.innerHTML = `<p class="text-xs text-rose-500">Erreur chargement suggestions</p>`;
+            }
+        }
+
+        async function viewBook(docId) {
+            try {
+                const res = await fetch(`/api/books/${docId}`);
+                const data = await res.json();
+                document.getElementById('modalTitle').textContent = data.metadata.title;
+                document.getElementById('modalAuthor').textContent = `${data.metadata.author} • ${data.metadata.word_count.toLocaleString()} mots • PageRank: ${data.pagerank}`;
+                document.getElementById('modalContent').textContent = data.preview || "Texte non disponible.";
+                document.getElementById('bookModal').classList.remove('hidden');
+            } catch (err) {
+                alert("Impossible d'ouvrir le livre");
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('bookModal').classList.add('hidden');
+        }
+
+        function openStatsModal() {
+            fetch('/api/stats')
+                .then(r => r.json())
+                .then(stats => {
+                    alert(`Statistiques du Corpus DAAR :\n• Livres indexés : ${stats.total_books}\n• Vocabulaire unique : ${stats.total_unique_terms.toLocaleString()} mots\n• Moyenne par livre : ${stats.average_word_count.toLocaleString()} mots`);
+                });
+        }
+    </script>
+</body>
+</html>
