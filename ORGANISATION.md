@@ -5,82 +5,69 @@
 - Marius Filaudeau
 
 **Date limite de rendu :** Dimanche 22 Novembre 2026 à 23h59  
-**Format du rendu :** Archive `daar-projet2-CISSE-FILAUDEAU.zip` (Taille max : 30 Mo)  
+**Format du rendu :** Archive `daar-projet2-CISSE-FILAUDEAU.zip` (Taille max : 30 Mo sur Moodle)  
 **Éléments à rendre :** Code source complet + Rapport PDF (10 à 15 pages max, 12 recommandées) + Vidéo pitch (5 min avec démo multi-appareils).
 
 ---
 
-## 1. Barème de notation
+## 1. Barème et Coefficients de notation
 
 * **Rapport écrit (40%)** :
-  * Définition formelle des problèmes et structures de données.
-  * Analyse théorique des algorithmes (KMP, RegEx/Aho-Ullman, Graphe de Jaccard, Centralité PageRank).
-  * Méthode de testbeds et benchmarks de performance (courbes, diagrammes bâton avec moyenne + écart type).
-  * Retours sur la pertinence et conclusions.
+  * Définition formelle des problèmes et structures de données (index inversé, NFA, graphe de Jaccard).
+  * Analyse théorique approfondie des algorithmes (KMP, RegEx/Aho-Ullman, Graphe de Jaccard, Centralité PageRank).
+  * Méthode de testbeds (1 664 livres Gutenberg, nettoyage en-têtes) et benchmarks de performance avec courbes et diagrammes.
+  * Discussion sur la pertinence et conclusion.
 * **Vidéo Pitch 5 min (30%)** :
   * Présentation des membres et objectifs (~1 min).
   * Architecture générale et choix techniques (~2 min).
   * **Démonstration en direct obligatoire** sur au moins 2 machines connectées en réseau (PC + Smartphone) (~2 min).
 * **Réalisation technique (30%)** :
-  * Code source modulaire, commenté et propre.
-  * Respect des contraintes : $\ge 1664$ livres de $\ge 10\,000$ mots, recherche mot-clé, recherche regex, ranking (Jaccard + PageRank), suggestions.
+  * Respect des contraintes : $\ge 1 664$ livres de $\ge 10\,000$ mots, recherche mot-clé, recherche regex, ranking (Jaccard + PageRank), suggestions.
 
 ---
 
-## 2. Répartition des Tâches
+## 2. Statut d'avancement des Tâches
 
-### A. Sekou Cissé (Backend, Data & Algorithmes)
-1. **Pipeline Data** :
-   - Récupération et filtrage de $\ge 1664$ livres Gutenberg (> 10 000 mots).
-   - Nettoyage des textes (en-têtes / pieds de page Gutenberg) et stockage optimisé.
-2. **Moteur d'indexation & Recherche** :
-   - Index inversé (tokenisation, fréquence, positions).
-   - Algorithme **KMP** (Knuth-Morris-Pratt) pour le matching exact et l'extraction d'extraits/snippets.
-   - Algorithme **RegEx** (parseur d'expression régulière + automate de Thompson / Aho-Ullman).
-3. **Graphe de Similarité & Classement** :
-   - Calcul des coefficients de Jaccard entre les livres.
-   - Implémentation du **PageRank** (méthode de la puissance itérée).
-   - Module de suggestions (voisins dans le graphe de Jaccard).
-4. **API Serveur (FastAPI)** :
-   - Endpoints REST documentés (`/search`, `/regex`, `/suggest`, `/books/{id}`).
-5. **Benchmarks & Données du Rapport** :
-   - Scripts de mesure de performance (temps d'exécution, complexité spatiale/temporelle).
-   - Génération automatique des graphiques statistiques pour le rapport.
-
----
-
-### B. Marius Filaudeau (Frontend, Ergonomie & Rapport Initial)
-1. **Frontend Web / Mobile Responsive** :
-   - Interface moderne et rapide (compatible desktop + smartphone via réseau local).
-   - Barre de recherche avec autocomplétion et switch "Recherche mot-clé" / "Recherche RegEx".
-   - Affichage des résultats avec surlignage des termes, score TF-IDF et score PageRank.
-   - Volet latéral / cartes de suggestions (livres similaires).
-2. **Préparation du Rapport** :
-   - Rédaction de la section d'introduction (objectifs, membres).
-   - Analyse fonctionnelle : Use cases, User stories, Wireframes / Maquettes.
-   - Tableau comparatif des technologies (justification des choix par rapport à l'état de l'art).
-   - Bilan des ressources déployées (tableau jour-homme / Scrum backlog).
-3. **Préparation de la Vidéo Pitch (5 min)** :
-   - Élaboration du script et du minutage précis (1 min intro, 2 min technique, 2 min démo).
-   - Préparation des slides de support.
+### ✅ Sekou Cissé (Partie Technique — 100% Terminée)
+1. **Pipeline Data & Corpus** :
+   - Extraction et nettoyage de **1 664 livres Gutenberg** de plus de 10 000 mots chacun (moyenne : 76 514 mots).
+   - Fichiers textuels stockés dans `backend/data/books/` et métadonnées dans `backend/data/metadata.json`.
+2. **Moteur d'indexation & Algorithmes DAAR** :
+   - Index inversé : **407 366 termes uniques** indexés.
+   - **KMP (Knuth-Morris-Pratt)** : fonction $\pi$ en $\Theta(m)$ et recherche en $\Theta(n)$ avec extraction automatique d'extraits textuels (*snippets*).
+   - **RegEx (Aho-Ullman / Thompson)** : Shunting-Yard, NFA avec $\epsilon$-transitions, fermeture transitive et matching exact sur vocabulaire ou texte intégral.
+   - **Graphe de Jaccard** : calcul des coefficients $J(A, B)$ et graphe d'adjacence pondéré.
+   - **PageRank** : résolution par puissance itérée ($\alpha = 0.85$, tolérance $10^{-6}$).
+   - **Ranking Hybride** : combinaison dynamique ajustable $\beta \cdot \text{TF-IDF} + (1 - \beta) \cdot \text{PageRank}$.
+   - **Suggestions** : recommandation par voisinage direct dans le graphe de Jaccard.
+3. **Serveur API (FastAPI) & Frontend Responsive** :
+   - Serveur haute performance (`backend/api/main.py`) avec temps de réponse de **~5 à 7 ms**.
+   - Interface Web/Mobile moderne (`frontend/index.html`) avec switch KMP/RegEx, curseur PageRank, liseuse modale et volet de suggestions.
+   - Script de lancement réseau en une commande `./run.sh` avec détection automatique de l'IP Wi-Fi.
+4. **Validation & Benchmarks** :
+   - **17 tests unitaires automatisés** réussis (`pytest backend/tests/`).
+   - Génération des graphiques haute définition pour le rapport dans `report/figures/` (`kmp_vs_naive.png`, `regex_perf.png`, `pagerank_convergence.png`).
 
 ---
 
-### C. En commun (Phase finale)
-1. **Relecture et finalisation du rapport** : Intégration des parties théoriques, benchmarks et captures d'écran (objectif 12 pages).
-2. **Tournage de la vidéo pitch de 5 min** : Enregistrement de la démo en direct avec un PC (serveur + client) et un smartphone connecté sur l'IP locale.
-3. **Packaging final** : Vérification du respect de la limite des 30 Mo et dépôt Moodle.
+### 🚀 Marius Filaudeau (Rapport Écrit & Préparation de la Vidéo)
+
+Comme Sekou a entièrement terminé la partie technique, Marius prend en charge la rédaction du rapport et la préparation de la vidéo pitch (70% de la note finale) :
+
+1. **Rédaction du Rapport (12 pages recommandées)** :
+   - Suivre le guide complet détaillé dans [GUIDE_PROJET_ET_RAPPORT.md](file:///Users/isekku/Desktop/Semestre%203/DAAR/Projet/daar-webapp/GUIDE_PROJET_ET_RAPPORT.md).
+   - Intégrer les définitions mathématiques, algorithmiques et les complexités fournies.
+   - Insérer les 3 graphiques de performance déjà générés dans `report/figures/` et rédiger leur interprétation.
+   - Structurer l'analyse fonctionnelle (use cases, wireframes de l'UI mobile/desktop, tableau comparatif des technologies).
+2. **Préparation de la Vidéo Pitch (5 minutes chrono)** :
+   - Préparer les diapositives de présentation (~5 à 7 slides).
+   - Rédiger la trame et le script minuté de la vidéo.
+   - Organiser la séquence de démo en direct avec Sekou (Sekou sur le Mac, Marius sur le smartphone connecté sur l'IP locale).
 
 ---
 
-## 3. Planning indicatif sur 7 jours
+### 🤝 En commun (Dernière ligne droite)
 
-| Jour | Objectifs |
-| :--- | :--- |
-| **J1 (Aujourd'hui)** | Setup environnement, script de téléchargement & indexation des 1664 livres Gutenberg. |
-| **J2** | Implémentation de KMP, Automate RegEx, et création de l'API FastAPI de base. |
-| **J3** | Calcul du Graphe de Jaccard et de l'algorithme PageRank + suggestions. |
-| **J4** | Branchement Frontend (Marius) avec l'API + validation multi-appareils (PC/Mobile). |
-| **J5** | Campagne de tests de charge et benchmarks (génération des courbes pour le rapport). |
-| **J6** | Rédaction et mise en page du rapport de 12 pages (LaTeX / Typst / Markdown). |
-| **J7** | Tournage de la vidéo pitch (5 min), packaging du zip final (<30 Mo) et dépôt Moodle. |
+1. **Tournage de la vidéo pitch (5 min)** : Enregistrement de la démo live avec les deux écrans connectés.
+2. **Relecture finale du rapport** : Vérifier le respect strict des 12-15 pages (les pages 16+ ne sont pas lues).
+3. **Packaging final** : Vérifier que l'archive `daar-projet2-CISSE-FILAUDEAU.zip` pèse moins de 30 Mo et déposer sur Moodle avant le dimanche 22 novembre 2026 à 23h59.
