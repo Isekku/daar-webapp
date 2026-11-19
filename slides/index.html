@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full bg-slate-900 text-white">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pitch DAAR — Moteur de Recherche de Bibliothèque (Slides)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .slide { display: none; }
+        .slide.active { display: flex; }
+    </style>
+</head>
+<body class="h-full flex flex-col justify-between font-sans select-none overflow-hidden">
+
+    <!-- Top Navigation Bar -->
+    <header class="w-full px-8 py-4 bg-slate-800/80 border-b border-slate-700/60 flex items-center justify-between backdrop-blur">
+        <div class="flex items-center space-x-3">
+            <span class="px-2.5 py-1 bg-indigo-600 text-white font-bold rounded text-xs tracking-wider uppercase">DAAR 2026</span>
+            <span class="text-sm font-semibold text-slate-200">Sorbonne Université • Moteur de Recherche de Bibliothèque</span>
+        </div>
+        <div class="flex items-center space-x-4 text-xs text-slate-400">
+            <span>Sekou CISSÉ & Marius FILAUDEAU</span>
+            <span class="px-2 py-0.5 bg-slate-700 rounded-full text-indigo-300 font-mono" id="slideIndicator">Slide 1 / 7</span>
+            <button onclick="toggleFullscreen()" class="hover:text-white transition px-2 py-1 rounded bg-slate-700 hover:bg-slate-600">
+                <i class="fa-solid fa-expand"></i> Plein Écran
+            </button>
+        </div>
+    </header>
+
+    <!-- Slide Container -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-6 py-6 flex items-center justify-center">
+
+        <!-- SLIDE 1 : Titre & Introduction -->
+        <div class="slide active flex-col items-center justify-center text-center space-y-6 w-full animate-fade-in" data-title="Titre">
+            <div class="inline-flex items-center space-x-2 px-3 py-1 bg-indigo-500/20 border border-indigo-400/30 rounded-full text-indigo-300 text-xs font-semibold uppercase tracking-wider">
+                <i class="fa-solid fa-graduation-cap"></i> Master Informatique — Sorbonne Université
+            </div>
+            <h1 class="text-4xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-white to-amber-200 leading-tight">
+                Moteur de Recherche Distribué<br><span class="text-indigo-400">pour Bibliothèque Numérique</span>
+            </h1>
+            <p class="text-base sm:text-lg text-slate-300 max-w-2xl">
+                Indexation Plein Texte, Regex de Thompson, Graphe de Jaccard & Ranking PageRank
+            </p>
+            <div class="grid grid-cols-2 gap-6 w-full max-w-md pt-4">
+                <div class="p-4 bg-slate-800/80 border border-slate-700 rounded-xl text-left">
+                    <p class="text-xs text-indigo-400 uppercase font-bold tracking-wider">Auteurs (Binôme)</p>
+                    <p class="font-bold text-white text-base">Sekou CISSÉ</p>
+                    <p class="font-bold text-white text-base">Marius FILAUDEAU</p>
+                </div>
+                <div class="p-4 bg-slate-800/80 border border-slate-700 rounded-xl text-left">
+                    <p class="text-xs text-indigo-400 uppercase font-bold tracking-wider">Supervision & UE</p>
+                    <p class="font-bold text-white text-base">Binh-Minh BUI-XUAN</p>
+                    <p class="text-xs text-slate-400">UE DAAR — Novembre 2026</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 2 : Contexte & Testbed Gutenberg -->
+        <div class="slide flex-col space-y-6 w-full" data-title="Corpus & Testbeds">
+            <div class="border-b border-slate-700 pb-3 flex justify-between items-center">
+                <h2 class="text-2xl sm:text-3xl font-bold text-white flex items-center gap-3">
+                    <i class="fa-solid fa-database text-emerald-400"></i> 1. Contexte & Testbed (1 664 Livres)
+                </h2>
+                <span class="text-xs text-slate-400 font-mono">00:15 - 00:55</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div class="bg-slate-800/80 p-5 rounded-xl border border-slate-700 space-y-3">
+                    <h3 class="text-indigo-300 font-bold text-base flex items-center gap-2">
+                        <i class="fa-solid fa-bullseye"></i> Exigences du Sujet DAAR
+                    </h3>
+                    <ul class="text-sm text-slate-300 space-y-2 list-disc list-inside">
+                        <li>Recherche dans une base conséquente de documents textuels.</li>
+                        <li>Au minimum <strong class="text-white">1 664 livres</strong> d'au moins <strong class="text-white">10 000 mots</strong> chacun.</li>
+                        <li>Développement <strong class="text-amber-300">from-scratch</strong> : zéro boîte noire (ni Lucene, ni Elasticsearch).</li>
+                        <li>Temps de réponse exigé : <strong class="text-emerald-400">&lt; 10 millisecondes</strong>.</li>
+                    </ul>
+                </div>
+                <div class="bg-slate-800/80 p-5 rounded-xl border border-slate-700 space-y-3">
+                    <h3 class="text-emerald-300 font-bold text-base flex items-center gap-2">
+                        <i class="fa-solid fa-chart-column"></i> Volumétrie Réelle Atteinte
+                    </h3>
+                    <div class="grid grid-cols-2 gap-3 text-center">
+                        <div class="p-3 bg-slate-900/80 rounded-lg border border-slate-700">
+                            <span class="text-2xl font-black text-emerald-400 font-mono">1 664</span>
+                            <p class="text-xs text-slate-400">Livres Gutenberg</p>
+                        </div>
+                        <div class="p-3 bg-slate-900/80 rounded-lg border border-slate-700">
+                            <span class="text-2xl font-black text-indigo-400 font-mono">127 M</span>
+                            <p class="text-xs text-slate-400">Mots Totaux</p>
+                        </div>
+                        <div class="p-3 bg-slate-900/80 rounded-lg border border-slate-700">
+                            <span class="text-2xl font-black text-amber-400 font-mono">76 514</span>
+                            <p class="text-xs text-slate-400">Mots / Livre en moyenne</p>
+                        </div>
+                        <div class="p-3 bg-slate-900/80 rounded-lg border border-slate-700">
+                            <span class="text-2xl font-black text-purple-400 font-mono">407 366</span>
+                            <p class="text-xs text-slate-400">Termes uniques indexés</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-3 bg-indigo-950/40 border border-indigo-500/30 rounded-lg text-xs text-slate-300">
+                <i class="fa-solid fa-filter text-indigo-400 mr-2"></i> <strong>Nettoyage automatique :</strong> Suppression par Regex des en-têtes et licences standardisées Gutenberg pour éliminer les artefacts sémantiques.
+            </div>
+        </div>
+
+        <!-- SLIDE 3 : Architecture Globale -->
+        <div class="slide flex-col space-y-6 w-full" data-title="Architecture 3-Tiers">
+            <div class="border-b border-slate-700 pb-3 flex justify-between items-center">
+                <h2 class="text-2xl sm:text-3xl font-bold text-white flex items-center gap-3">
+                    <i class="fa-solid fa-network-wired text-indigo-400"></i> 2. Architecture Globale Asynchrone
+                </h2>
+                <span class="text-xs text-slate-400 font-mono">00:55 - 01:25</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div class="bg-slate-800/80 p-5 rounded-xl border border-amber-500/40 flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs uppercase font-bold text-amber-400 tracking-wider">Couche Client (SPA)</span>
+                        <h3 class="text-lg font-bold text-white mt-1">Responsive Web & Mobile</h3>
+                        <p class="text-xs text-slate-300 mt-2">HTML5 • Tailwind CSS • Vanilla JS</p>
+                        <ul class="text-xs text-slate-400 mt-3 space-y-1.5 list-disc list-inside">
+                            <li>Zéro étape de compilation (No-build)</li>
+                            <li>Bascule Mot-Clé / Regex en 1 clic</li>
+                            <li>Curseur de Ranking en direct</li>
+                            <li>Liseuse modale plein écran</li>
+                        </ul>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-700 text-xs text-amber-300 font-mono">Desktop & Mobile</div>
+                </div>
+
+                <div class="bg-slate-800/80 p-5 rounded-xl border border-indigo-500/40 flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs uppercase font-bold text-indigo-400 tracking-wider">Couche Serveur</span>
+                        <h3 class="text-lg font-bold text-white mt-1">API REST Asynchrone</h3>
+                        <p class="text-xs text-slate-300 mt-2">FastAPI • Uvicorn ASGI Server</p>
+                        <ul class="text-xs text-slate-400 mt-3 space-y-1.5 list-disc list-inside">
+                            <li>Distribution réseau sur <code class="text-indigo-300">0.0.0.0:8000</code></li>
+                            <li>Latence moyenne : <strong class="text-emerald-400">5 à 7 ms</strong></li>
+                            <li>Multi-clients concurrents sans blocage</li>
+                            <li>Script unique <code class="text-indigo-300">./run.sh</code></li>
+                        </ul>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-700 text-xs text-indigo-300 font-mono">Temps Réel</div>
+                </div>
+
+                <div class="bg-slate-800/80 p-5 rounded-xl border border-emerald-500/40 flex flex-col justify-between">
+                    <div>
+                        <span class="text-xs uppercase font-bold text-emerald-400 tracking-wider">Couche Algos & RAM</span>
+                        <h3 class="text-lg font-bold text-white mt-1">Structures en Mémoire</h3>
+                        <p class="text-xs text-slate-300 mt-2">Algorithmes DAAR Purs</p>
+                        <ul class="text-xs text-slate-400 mt-3 space-y-1.5 list-disc list-inside">
+                            <li>Index inversé (407 366 termes)</li>
+                            <li>Graphe de Jaccard (42 190 arêtes)</li>
+                            <li>Scores PageRank précalculés</li>
+                            <li>Extraction KMP en flux continu</li>
+                        </ul>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-700 text-xs text-emerald-300 font-mono">RAM Optimisée</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 4 : Les 4 Piliers Algorithmiques -->
+        <div class="slide flex-col space-y-5 w-full" data-title="Les 4 Algorithmes DAAR">
+            <div class="border-b border-slate-700 pb-3 flex justify-between items-center">
+                <h2 class="text-2xl sm:text-3xl font-bold text-white flex items-center gap-3">
+                    <i class="fa-solid fa-brain text-amber-400"></i> 3. Les 4 Piliers Algorithmiques DAAR
+                </h2>
+                <span class="text-xs text-slate-400 font-mono">01:25 - 02:15</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="p-4 bg-slate-800/90 rounded-xl border-l-4 border-indigo-500 space-y-1">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-white text-base">1. Knuth-Morris-Pratt (KMP)</h4>
+                        <span class="text-xs font-mono px-2 py-0.5 bg-indigo-900 text-indigo-200 rounded">$\Theta(n+m)$</span>
+                    </div>
+                    <p class="text-xs text-slate-300">Table LPS $\pi$ en $\Theta(m)$. Aucun retour arrière dans le texte.</p>
+                    <p class="text-xs text-emerald-400 font-semibold"><i class="fa-solid fa-check"></i> Extraction dynamique de snippets de 120 caractères surlignés.</p>
+                </div>
+
+                <div class="p-4 bg-slate-800/90 rounded-xl border-l-4 border-amber-500 space-y-1">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-white text-base">2. Moteur RegEx (Thompson / Aho-Ullman)</h4>
+                        <span class="text-xs font-mono px-2 py-0.5 bg-amber-900 text-amber-200 rounded">$\mathcal{O}(m)$</span>
+                    </div>
+                    <p class="text-xs text-slate-300">Shunting-Yard (RPN) + NFA avec $\epsilon$-transitions et $\epsilon$-closure.</p>
+                    <p class="text-xs text-emerald-400 font-semibold"><i class="fa-solid fa-check"></i> Filtrage en 1.5 ms sur le vocabulaire indexé.</p>
+                </div>
+
+                <div class="p-4 bg-slate-800/90 rounded-xl border-l-4 border-emerald-500 space-y-1">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-white text-base">3. Graphe Sémantique de Jaccard</h4>
+                        <span class="text-xs font-mono px-2 py-0.5 bg-emerald-900 text-emerald-200 rounded">$J(A,B) \ge 0.03$</span>
+                    </div>
+                    <p class="text-xs text-slate-300">Empreintes de 200 termes. Distance métrique $d_J = 1 - J$.</p>
+                    <p class="text-xs text-emerald-400 font-semibold"><i class="fa-solid fa-check"></i> Index inversé de features : construction en moins de 8 secondes.</p>
+                </div>
+
+                <div class="p-4 bg-slate-800/90 rounded-xl border-l-4 border-purple-500 space-y-1">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-white text-base">4. PageRank & Ranking Hybride</h4>
+                        <span class="text-xs font-mono px-2 py-0.5 bg-purple-900 text-purple-200 rounded">$\alpha = 0.85$</span>
+                    </div>
+                    <p class="text-xs text-slate-300">Puissance itérée convergeant en 18 itérations ($< 0.5$ s) vers $10^{-6}$.</p>
+                    <p class="text-xs text-emerald-400 font-semibold"><i class="fa-solid fa-check"></i> Score = $\beta \cdot \text{TF-IDF} + (1-\beta) \cdot \text{PageRank}$ modulable en direct.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 5 : Démonstration Multi-Appareils -->
+        <div class="slide flex-col space-y-5 w-full" data-title="Démonstration Live">
+            <div class="border-b border-slate-700 pb-3 flex justify-between items-center">
+                <h2 class="text-2xl sm:text-3xl font-bold text-white flex items-center gap-3">
+                    <i class="fa-solid fa-mobile-screen-button text-emerald-400"></i> 4. Démonstration Live Multi-Appareils
+                </h2>
+                <span class="text-xs text-amber-400 font-mono font-bold animate-pulse">02:15 - 04:20 (OBLIGATOIRE)</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div class="bg-slate-800/90 p-5 rounded-xl border border-slate-700 space-y-3">
+                    <div class="flex items-center gap-2 text-indigo-400 font-bold text-base">
+                        <i class="fa-solid fa-laptop"></i> Poste Desktop (MacBook Pro)
+                    </div>
+                    <ul class="text-xs sm:text-sm text-slate-300 space-y-2">
+                        <li><strong class="text-white">Action 1 :</strong> Recherche mot-clé <code class="text-emerald-300">adventure</code> $\to$ résultats en <strong>5 ms</strong> avec snippets KMP surlignés.</li>
+                        <li><strong class="text-white">Action 2 :</strong> Déplacement du curseur de ranking : bascule fluide de 100% TF-IDF vers 100% PageRank.</li>
+                        <li><strong class="text-white">Action 3 :</strong> Clic sur 'Robinson Crusoe' $\to$ affichage des voisins sémantiques Jaccard (suites du livre, Swiss Family Robinson).</li>
+                    </ul>
+                </div>
+                <div class="bg-slate-800/90 p-5 rounded-xl border border-slate-700 space-y-3">
+                    <div class="flex items-center gap-2 text-emerald-400 font-bold text-base">
+                        <i class="fa-solid fa-mobile"></i> Poste Mobile (Smartphone Wi-Fi)
+                    </div>
+                    <ul class="text-xs sm:text-sm text-slate-300 space-y-2">
+                        <li><strong class="text-white">Action 4 :</strong> Connexion simultanée sur <code class="text-indigo-300">192.168.1.XX:8000</code>.</li>
+                        <li><strong class="text-white">Action 5 :</strong> Bascule en mode <strong>Recherche Avancée RegEx</strong>.</li>
+                        <li><strong class="text-white">Action 6 :</strong> Saisie de <code class="text-amber-300">king|queen</code> $\to$ filtrage de 407k termes en <strong>2 ms</strong> en direct sur le smartphone.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="p-3 bg-emerald-950/40 border border-emerald-500/40 rounded-lg text-xs text-emerald-200 text-center font-medium">
+                <i class="fa-solid fa-circle-check mr-1.5"></i> Validation simultanée multi-clients en temps réel sans latence d'I/O.
+            </div>
+        </div>
+
+        <!-- SLIDE 6 : Benchmarks & Évaluation -->
+        <div class="slide flex-col space-y-5 w-full" data-title="Benchmarks">
+            <div class="border-b border-slate-700 pb-3 flex justify-between items-center">
+                <h2 class="text-2xl sm:text-3xl font-bold text-white flex items-center gap-3">
+                    <i class="fa-solid fa-chart-line text-purple-400"></i> 5. Évaluation des Performances
+                </h2>
+                <span class="text-xs text-slate-400 font-mono">04:20 - 04:45</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+                <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700 flex flex-col items-center">
+                    <p class="font-bold text-xs text-indigo-300 mb-2">KMP vs Recherche Naïve</p>
+                    <img src="../report/figures/kmp_vs_naive.png" alt="KMP Benchmark" class="rounded max-h-36 object-contain">
+                    <p class="text-xs text-slate-400 mt-2">Linéarité $\Theta(n+m)$ stricte vs dispersion quadratique du naïf.</p>
+                </div>
+                <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700 flex flex-col items-center">
+                    <p class="font-bold text-xs text-amber-300 mb-2">Moteur RegEx Thompson</p>
+                    <img src="../report/figures/regex_perf.png" alt="RegEx Benchmark" class="rounded max-h-36 object-contain">
+                    <p class="text-xs text-slate-400 mt-2">Facteur $100\times$ : 1.5 ms (Vocabulaire) vs 180 ms (Texte intégral).</p>
+                </div>
+                <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700 flex flex-col items-center">
+                    <p class="font-bold text-xs text-purple-300 mb-2">Convergence PageRank</p>
+                    <img src="../report/figures/pagerank_convergence.png" alt="PageRank Benchmark" class="rounded max-h-36 object-contain">
+                    <p class="text-xs text-slate-400 mt-2">Décroissance en $(0.85)^t$, seuil $10^{-6}$ atteint en 18 itérations.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 7 : Conclusion & Perspectives -->
+        <div class="slide flex-col space-y-6 w-full text-center" data-title="Conclusion">
+            <div class="border-b border-slate-700 pb-3 flex justify-between items-center">
+                <h2 class="text-2xl sm:text-3xl font-bold text-white flex items-center gap-3">
+                    <i class="fa-solid fa-flag-checkered text-emerald-400"></i> 6. Bilan & Perspectives
+                </h2>
+                <span class="text-xs text-slate-400 font-mono">04:45 - 05:00</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-left">
+                <div class="bg-slate-800/80 p-5 rounded-xl border border-slate-700 space-y-3">
+                    <h3 class="text-indigo-400 font-bold text-base flex items-center gap-2">
+                        <i class="fa-solid fa-trophy"></i> Bilan du Projet
+                    </h3>
+                    <ul class="text-sm text-slate-300 space-y-2 list-disc list-inside">
+                        <li>100% des exigences fonctionnelles et algorithmiques validées.</li>
+                        <li>1 664 livres Gutenberg interrogés en direct (<strong class="text-white">5 à 7 ms</strong>).</li>
+                        <li>Rapport complet de 12 pages avec preuves formelles.</li>
+                        <li>Effort conjoint : 35 jours-hommes (Cissé & Filaudeau).</li>
+                    </ul>
+                </div>
+                <div class="bg-slate-800/80 p-5 rounded-xl border border-slate-700 space-y-3">
+                    <h3 class="text-amber-400 font-bold text-base flex items-center gap-2">
+                        <i class="fa-solid fa-lightbulb"></i> Perspectives d'Évolution
+                    </h3>
+                    <ul class="text-sm text-slate-300 space-y-2 list-disc list-inside">
+                        <li><strong class="text-white">MinHash & LSH :</strong> Jaccard en $\mathcal{O}(V)$ pour $> 100\,000$ livres.</li>
+                        <li><strong class="text-white">BM25 (Okapi) :</strong> Saturation non linéaire des fréquences.</li>
+                        <li><strong class="text-white">Embeddings Sémantiques :</strong> Sentence-BERT & index HNSW pour recherche conceptuelle.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="pt-4">
+                <h3 class="text-2xl font-bold text-indigo-300">Merci pour votre attention !</h3>
+                <p class="text-xs text-slate-400 mt-1">Sekou Cissé & Marius Filaudeau — Sorbonne Université UE DAAR</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="w-full px-8 py-3 bg-slate-800/80 border-t border-slate-700/60 flex items-center justify-between text-xs text-slate-400">
+        <div class="flex items-center space-x-2">
+            <span>Contrôles :</span>
+            <kbd class="px-2 py-0.5 bg-slate-700 rounded border border-slate-600 font-mono text-slate-200">← Précédent</kbd>
+            <kbd class="px-2 py-0.5 bg-slate-700 rounded border border-slate-600 font-mono text-slate-200">→ Suivant</kbd>
+            <kbd class="px-2 py-0.5 bg-slate-700 rounded border border-slate-600 font-mono text-slate-200">Espace</kbd>
+        </div>
+        <div class="flex items-center space-x-3">
+            <button onclick="prevSlide()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded font-medium flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-chevron-left"></i> Précédent
+            </button>
+            <button onclick="nextSlide()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded font-medium flex items-center gap-1.5 transition">
+                Suivant <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Presentation Script -->
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        let currentIdx = 0;
+
+        function updateSlide(newIdx) {
+            if (newIdx < 0 || newIdx >= slides.length) return;
+            slides[currentIdx].classList.remove('active');
+            currentIdx = newIdx;
+            slides[currentIdx].classList.add('active');
+            document.getElementById('slideIndicator').innerText = `Slide ${currentIdx + 1} / ${slides.length}`;
+        }
+
+        function nextSlide() { updateSlide(currentIdx + 1); }
+        function prevSlide() { updateSlide(currentIdx - 1); }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                prevSlide();
+            } else if (e.key === 'Home') {
+                updateSlide(0);
+            } else if (e.key === 'End') {
+                updateSlide(slides.length - 1);
+            }
+        });
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+    </script>
+</body>
+</html>

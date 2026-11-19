@@ -1,0 +1,275 @@
+\documentclass[aspectratio=169, 10pt]{beamer}
+
+% --- Thème et typographie ---
+\usetheme{Madrid}
+\usecolortheme{whale}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc}
+
+% --- Couleurs de la charte Sorbonne / DAAR ---
+\definecolor{indigo}{RGB}{49, 46, 129}
+\definecolor{emerald}{RGB}{16, 185, 129}
+\definecolor{amber}{RGB}{217, 119, 6}
+\definecolor{slate}{RGB}{71, 85, 105}
+\definecolor{codebg}{RGB}{241, 245, 249}
+
+\setbeamercolor{palette primary}{bg=indigo, fg=white}
+\setbeamercolor{palette secondary}{bg=indigo!85!black, fg=white}
+\setbeamercolor{palette tertiary}{bg=indigo!70!black, fg=white}
+\setbeamercolor{title}{bg=indigo, fg=white}
+\setbeamercolor{structure}{fg=indigo}
+\setbeamercolor{block title}{bg=indigo!15, fg=indigo}
+\setbeamercolor{block body}{bg=indigo!5, fg=black}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+% --- Métadonnées ---
+\title[Moteur DAAR]{\textbf{Moteur de Recherche Distribué\\pour Bibliothèque Numérique}}
+\subtitle{Indexation Plein Texte, RegEx Thompson, Graphe de Jaccard \& PageRank}
+\author[Cissé \& Filaudeau]{\textbf{Sekou CISSÉ} \quad \& \quad \textbf{Marius FILAUDEAU}}
+\institute[Sorbonne Université]{Master Informatique — UE DAAR\\Sorbonne Université}
+\date{Novembre 2026}
+
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% SLIDE 1 : TITRE
+% ------------------------------------------------------------------------------
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 2 : CONTEXTE & TESTBED GUTENBERG
+% ------------------------------------------------------------------------------
+\begin{frame}{1. Contexte \& Testbed (1 664 Livres Gutenberg)}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \begin{block}{\textbf{Problématique}}
+                \small
+                \begin{itemize}
+                    \item Recherche plein texte et sémantique sur des corpus volumineux.
+                    \item Conception \textbf{from-scratch} intégrale sans aucune bibliothèque tierce (ni Lucene, ni Elasticsearch).
+                    \item Objectif : temps de réponse \textbf{$< 10$ ms}.
+                \end{itemize}
+            \end{block}
+            
+            \begin{block}{\textbf{Nettoyage Automatisé}}
+                \small
+                Détection et troncature par regex des en-têtes légaux et pieds de page standardisés Gutenberg.
+            \end{block}
+        \end{column}
+        
+        \begin{column}{0.5\textwidth}
+            \begin{block}{\textbf{Statistiques du Corpus Gutenberg}}
+                \small
+                \begin{itemize}
+                    \item \textbf{1 664 livres textuels} intégraux.
+                    \item \textbf{127 319 865 mots} indexés.
+                    \item Moyenne : \textbf{76 514 mots / livre} ($> 10\,000$ requis).
+                    \item Livre le plus court : 10 008 mots.
+                    \item \textbf{407 366 termes uniques} dans l'index inversé en mémoire.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 3 : ARCHITECTURE GLOBALE EN 3 TIERS
+% ------------------------------------------------------------------------------
+\begin{frame}{2. Architecture Globale Découplée \& Asynchrone}
+    \centering
+    \resizebox{0.95\textwidth}{!}{
+    \begin{tikzpicture}[
+        box/.style={rectangle, draw=indigo, fill=indigo!8, thick, rounded corners=3pt, text centered, font=\small},
+        arrow/.style={-{Latex[length=2.5mm]}, thick, slate}
+    ]
+        % Client
+        \node[box, fill=amber!10, draw=amber!80, text width=4cm] (client) {
+            \textbf{Clients Multi-Appareils}\\
+            $\bullet$ Desktop (Chrome / Firefox)\\
+            $\bullet$ Mobile (Safari iOS / Android)\\
+            \textit{HTML5 + Tailwind CSS + Vanilla JS}
+        };
+        
+        % Serveur API
+        \node[box, fill=indigo!10, draw=indigo, text width=4.5cm, right=1.6cm of client] (api) {
+            \textbf{Serveur API REST (FastAPI)}\\
+            $\bullet$ Serveur ASGI Uvicorn\\
+            $\bullet$ Distribution réseau \texttt{0.0.0.0:8000}\\
+            $\bullet$ Temps de réponse moyen : \textbf{5 à 7 ms}
+        };
+        
+        % Algos & Données
+        \node[box, fill=emerald!10, draw=emerald!80, text width=4.5cm, right=1.6cm of api] (engine) {
+            \textbf{Moteur \& Structures (RAM)}\\
+            $\bullet$ Index inversé (407k lemmes)\\
+            $\bullet$ Algorithmes KMP \& Thompson\\
+            $\bullet$ Graphe Jaccard (42k arêtes)\\
+            $\bullet$ PageRank par puissance itérée
+        };
+        
+        \draw[arrow, <->] (client) -- node[above, font=\scriptsize]{HTTP / JSON} (api);
+        \draw[arrow, <->] (api) -- node[above, font=\scriptsize]{Temps réel} (engine);
+    \end{tikzpicture}
+    }
+    
+    \vspace{0.4cm}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \textbf{Atout Frontend :} Zéro étape de compilation (\emph{no build step}), chargement instantané lors de la démo Wi-Fi.
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \textbf{Atout Backend :} Traitement asynchrone non-bloquant, index et graphes entièrement préchargés en RAM.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 4 : LES 4 PILIERS ALGORITHMIQUES DAAR
+% ------------------------------------------------------------------------------
+\begin{frame}{3. Les 4 Piliers Algorithmiques DAAR}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \begin{block}{\textbf{1. KMP (Recherche Mot-Clé \& Snippets)}}
+                \small
+                $\bullet$ Table de préfixes LPS $\pi$ calculée en $\Theta(m)$.\\
+                $\bullet$ Recherche en temps linéaire strict $\Theta(n)$.\\
+                $\bullet$ Extraction dynamique de fragments de 120 caractères avec surlignage.
+            \end{block}
+            
+            \begin{block}{\textbf{2. Moteur RegEx (Thompson / Aho-Ullman)}}
+                \small
+                $\bullet$ Concaténation explicite $+$ Shunting-Yard (RPN).\\
+                $\bullet$ NFA de Thompson avec $\epsilon$-transitions en $\mathcal{O}(m)$.\\
+                $\bullet$ Clôture transitive $\epsilon$-closure par parcours DFS.\\
+                $\bullet$ Filtrage en \textbf{1.5 ms} sur le dictionnaire.
+            \end{block}
+        \end{column}
+        
+        \begin{column}{0.5\textwidth}
+            \begin{block}{\textbf{3. Graphe Sémantique de Jaccard}}
+                \small
+                $\bullet$ Empreintes $S(D)$ de 200 termes filtrés (stopwords).\\
+                $\bullet$ Distance métrique $d_J(A, B) = 1 - \frac{|S(A)\cap S(B)|}{|S(A)\cup S(B)|}$.\\
+                $\bullet$ Optimisation par index inversé de signatures : calcul du graphe en \textbf{$< 8$ secondes}.
+            \end{block}
+            
+            \begin{block}{\textbf{4. PageRank \& Ranking Hybride}}
+                \small
+                $\bullet$ Puissance itérée avec amortissement $\alpha = 0.85$.\\
+                $\bullet$ Convergence ergodique rapide ($< 20$ itérations).\\
+                $\bullet$ Formule de score combiné ajustable :\\
+                $\text{Score} = \beta \cdot \text{TF-IDF} + (1-\beta) \cdot \text{PageRank}$.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 5 : DÉMONSTRATION EN DIRECT MULTI-APPAREILS
+% ------------------------------------------------------------------------------
+\begin{frame}{4. Démonstration en Direct Multi-Appareils (Live Demo)}
+    \begin{alertblock}{\textbf{Validation Réseau Locale Obligatoire}}
+        Écoute sur \texttt{0.0.0.0:8000} via le script \texttt{./run.sh} — Connexion simultanée PC portable + Smartphone.
+    \end{alertblock}
+    
+    \vspace{0.2cm}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \textbf{Poste Desktop (MacBook Pro) :}
+            \small
+            \begin{enumerate}
+                \item Recherche mot-clé : \texttt{adventure} $\to$ réponse en \textbf{5 ms} avec snippets KMP surlignés.
+                \item Manipulation du curseur de ranking $\beta$ : bascule en direct de TF-IDF pur à PageRank pur.
+                \item Clic sur un ouvrage $\to$ ouverture du volet latéral de suggestions de livres voisins (Jaccard).
+            \end{enumerate}
+        \end{column}
+        
+        \begin{column}{0.5\textwidth}
+            \textbf{Poste Mobile (Smartphone Wi-Fi) :}
+            \small
+            \begin{enumerate}
+                \item Accès direct sur l'IP locale \texttt{192.168.1.XX:8000}.
+                \item Bascule en mode \textbf{Recherche Avancée RegEx}.
+                \item Motif complexe : \texttt{king|queen} $\to$ résultat instantané sur mobile en \textbf{2 ms}.
+                \item Interface tactile 100\% réactive avec liseuse modale intégrée.
+            \end{enumerate}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 6 : ÉVALUATION DES PERFORMANCES & BENCHMARKS
+% ------------------------------------------------------------------------------
+\begin{frame}{5. Évaluation Expérimentale des Performances}
+    \begin{columns}[T]
+        \begin{column}{0.33\textwidth}
+            \centering
+            \textbf{KMP vs Recherche Naïve}
+            \includegraphics[width=\linewidth]{../report/figures/kmp_vs_naive.png}
+            \footnotesize
+            Linéarité stricte $\Theta(n+m)$ de KMP face aux régressions quadratiques du naïf.
+        \end{column}
+        
+        \begin{column}{0.33\textwidth}
+            \centering
+            \textbf{Performance RegEx}
+            \includegraphics[width=\linewidth]{../report/figures/regex_perf.png}
+            \footnotesize
+            Gain d'un facteur \textbf{$100\times$} : 1.5 ms (vocabulaire indexé) vs 180 ms (scan intégral).
+        \end{column}
+        
+        \begin{column}{0.33\textwidth}
+            \centering
+            \textbf{Convergence PageRank}
+            \includegraphics[width=\linewidth]{../report/figures/pagerank_convergence.png}
+            \footnotesize
+            Décroissance exponentielle au taux $(0.85)^t$ atteignant $\|r\|_1 < 10^{-6}$ en \textbf{18 itérations}.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 7 : CONCLUSION & PERSPECTIVES
+% ------------------------------------------------------------------------------
+\begin{frame}{6. Bilan, Perspectives \& Conclusion}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \begin{block}{\textbf{Bilan du Projet}}
+                \small
+                \begin{itemize}
+                    \item 100\% des exigences du sujet validées.
+                    \item 1 664 livres et 127M de mots interrogés en direct.
+                    \item Architecture distribuée asynchrone multi-clients ultra-fluide ($< 10$ ms).
+                    \item Investissement total : 35 jours-hommes (Sekou Cissé \& Marius Filaudeau).
+                \end{itemize}
+            \end{block}
+        \end{column}
+        
+        \begin{column}{0.5\textwidth}
+            \begin{block}{\textbf{Perspectives d'Amélioration}}
+                \small
+                \begin{itemize}
+                    \item \textbf{MinHash \& LSH :} calcul de Jaccard en $\mathcal{O}(V)$ pour passer à $> 100\,000$ ouvrages.
+                    \item \textbf{BM25 (Okapi) :} saturation de fréquence non linéaire.
+                    \item \textbf{Plongements Sémantiques :} embeddings neuronaux (Sentence-BERT / HNSW).
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+    
+    \vspace{0.4cm}
+    \centering
+    \textbf{\color{indigo}\large Merci pour votre attention !} \\[0.1cm]
+    {\small Place à vos questions et à la démonstration en direct.}
+\end{frame}
+
+\end{document}
